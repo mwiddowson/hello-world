@@ -33,10 +33,16 @@ jobs:
       - name: Generate home screen image (month)
         run: python generate_home.py
 
+      # Overwritten daily until 31 December, then left as that year's final picture.
+      - name: Keep a copy of this year's lock screen
+        run: |
+          mkdir -p docs/archive
+          cp docs/background.png "docs/archive/$(date +%Y).png"
+
       - name: Commit and push if changed
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/background.png docs/home.png
+          git add docs/background.png docs/home.png docs/archive
           git diff --staged --quiet || git commit -m "chore: regenerate progress wallpapers [skip ci]"
           git push
