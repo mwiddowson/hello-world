@@ -1,11 +1,11 @@
 ---
 name: log-workout
-description: Record a gym session and refresh both wallpapers. Use when Mark says he went to the gym or trained, with or without a date ("went to the gym", "trained yesterday", "/log-workout 2026/11/20").
+description: Record a gym session or a run and refresh both wallpapers. Use when Mark says he went to the gym, trained or went for a run, with or without a date ("went to the gym", "trained yesterday", "/log-workout 2026/11/20").
 ---
 
 # Log a workout
 
-Records one date in `workout_dates.csv` and republishes both wallpapers.
+Records one date in `workout_dates.csv` (gym) or `run_dates.csv` (runs) and republishes both wallpapers.
 
 ## Steps
 
@@ -17,7 +17,8 @@ Records one date in `workout_dates.csv` and republishes both wallpapers.
 
 2. Log the date. Pass `YYYY/MM/DD`, or nothing at all for today:
    ```bash
-   python3.13 log_workout.py 2026/11/20
+   python3.13 log_workout.py 2026/11/20        # gym
+   python3.13 log_workout.py --run 2026/11/20  # run
    ```
    Resolve a relative date ("yesterday") against today before calling, and say in your
    reply which date you used so a wrong reading is easy to spot. Re-running a date already
@@ -30,7 +31,7 @@ Records one date in `workout_dates.csv` and republishes both wallpapers.
 
 4. Commit and push:
    ```bash
-   git add workout_dates.csv docs/background.png docs/home.png
+   git add workout_dates.csv run_dates.csv docs/background.png docs/home.png
    git commit -m "Log gym session for <date>"
    git push origin master
    ```
@@ -45,4 +46,4 @@ Records one date in `workout_dates.csv` and republishes both wallpapers.
   (its binaries are built for 3.12). Check with `python3.13 -c "import PIL"` if unsure;
   CI pins 3.12 with its own install and is unaffected.
 - **"Weeks off" not moving is usually correct, not a bug.** Only completed Mon–Sun weeks
-  count, so a session in the current week changes nothing until that week ends.
+  count, so a session or run in the current week changes nothing until that week ends.

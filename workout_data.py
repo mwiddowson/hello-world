@@ -4,6 +4,7 @@ from pathlib import Path
 
 
 WORKOUT_DATA_PATH = Path(__file__).with_name("workout_dates.csv")
+RUN_DATA_PATH = Path(__file__).with_name("run_dates.csv")
 
 
 def load_workout_dates(path=WORKOUT_DATA_PATH):
@@ -30,14 +31,19 @@ def load_workout_dates(path=WORKOUT_DATA_PATH):
     return dates
 
 
-def count_weeks_off(today, workout_dates):
-    """Count completed Mon-Sun weeks this year that contain no workout.
+def load_run_dates(path=RUN_DATA_PATH):
+    """Load run dates, stored in the same one-column format as workouts."""
+    return load_workout_dates(path)
+
+
+def count_weeks_off(today, activity_dates):
+    """Count completed Mon-Sun weeks this year that contain no activity.
 
     Weeks are matched by date containment rather than ISO week numbers, which
     would assign turn-of-year days to the neighbouring ISO year. The week
-    currently in progress is excluded — it can still earn a workout.
+    currently in progress is excluded — it can still earn an activity.
     """
-    completed = {date for date in workout_dates if date <= today}
+    completed = {date for date in activity_dates if date <= today}
     jan_first = datetime.date(today.year, 1, 1)
     monday = jan_first - datetime.timedelta(days=jan_first.weekday())
     current_monday = today - datetime.timedelta(days=today.weekday())

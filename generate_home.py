@@ -4,8 +4,13 @@ import math
 import os
 from PIL import Image, ImageDraw
 
+from dots import draw_day
 from typography import load_font
-from workout_data import load_workout_dates, workout_summary
+from workout_data import (
+    load_run_dates,
+    load_workout_dates,
+    workout_summary,
+)
 
 # Canvas (iPhone 16/17 Pro native resolution)
 CANVAS_WIDTH = 1206
@@ -20,7 +25,8 @@ DOT_PAST = (249, 249, 249)
 DOT_TODAY = (168, 255, 62)
 DOT_FUTURE = (50, 65, 88)
 TEXT_COLOR = (0, 196, 179)
-DOT_WORKOUT = (255, 122, 26)  # Vivid Orange - workout days
+DOT_WORKOUT = (255, 122, 26)  # Vivid Orange - gym days
+DOT_RUN = (46, 139, 255)  # Electric Blue - run days
 
 # Grid geometry
 GRID_COLS = 8
@@ -48,10 +54,12 @@ def get_month_progress(today=None):
     return today, days_in_month, day_of_month, days_remaining, pct, month_label
 
 
-def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None):
+def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None, run_dates=None):
     today, days_in_month, day_of_month, days_remaining, pct, month_label = get_month_progress(today)
     workout_dates = workout_dates if workout_dates is not None else load_workout_dates()
+    run_dates = run_dates if run_dates is not None else load_run_dates()
     _, month_workouts, _ = workout_summary(today, workout_dates)
+    _, month_runs, _ = workout_summary(today, run_dates)
 
     rows = math.ceil(days_in_month / GRID_COLS)
     grid_w = (GRID_COLS - 1) * DOT_SPACING
@@ -75,21 +83,23 @@ def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None):
         cx = (origin_x + col * DOT_SPACING) * s
         cy = (origin_y + row * DOT_SPACING) * s
 
-        is_workout = date in month_workouts
-        if is_workout:
-            color = DOT_WORKOUT
-        elif i < day_of_month - 1:
-            color = DOT_PAST
-        elif i == day_of_month - 1:
-            color = DOT_TODAY
-        else:
-            color = DOT_FUTURE
+        colors = []
+        if date in month_workouts:
+            colors.append(DOT_WORKOUT)
+        if date in month_runs:
+            colors.append(DOT_RUN)
 
-        bounds = [cx - radius, cy - radius, cx + radius, cy + radius]
-        draw.ellipse(bounds, fill=color)
-        # Today must still read as "you are here" on days that were also workouts.
-        if i == day_of_month - 1 and is_workout:
-            draw.ellipse(bounds, outline=DOT_TODAY, width=TODAY_RING_WIDTH * s)
+        # Today must still read as "you are here" on days with an activity.
+        ring = DOT_TODAY if colors and i == day_of_month - 1 else None
+        if not colors:
+            if i < day_of_month - 1:
+                colors.append(DOT_PAST)
+            elif i == day_of_month - 1:
+                colors.append(DOT_TODAY)
+            else:
+                colors.append(DOT_FUTURE)
+
+        draw_day(draw, cx, cy, radius, colors, ring, TODAY_RING_WIDTH * s)
 
     stats_label = f"{days_remaining}d left · {pct}%"
     font_stats = load_font(FONT_SIZE_STATS * s)
@@ -102,7 +112,7 @@ def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None):
     img.save(output_path, "PNG")
     print(
         f"Saved {output_path}  [{month_label}, day {day_of_month}/{days_in_month}, "
-        f"{len(month_workouts)} workouts]"
+        f"{len(month_workouts)} workouts, {len(month_runs)} runs]"
     )
 
 

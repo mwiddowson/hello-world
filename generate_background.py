@@ -3,8 +3,14 @@ import math
 import os
 from PIL import Image, ImageDraw
 
+from dots import draw_day
 from typography import load_font
-from workout_data import load_workout_dates, workout_summary
+from workout_data import (
+    count_weeks_off,
+    load_run_dates,
+    load_workout_dates,
+    workout_summary,
+)
 
 # Canvas (iPhone 16/17 Pro native resolution)
 CANVAS_WIDTH = 1206
@@ -19,7 +25,8 @@ DOT_PAST = (249, 249, 249)
 DOT_TODAY = (168, 255, 62)
 DOT_FUTURE = (50, 65, 88)
 TEXT_COLOR = (0, 196, 179)
-DOT_WORKOUT = (255, 122, 26)  # Vivid Orange - workout days
+DOT_WORKOUT = (255, 122, 26)  # Vivid Orange - gym days
+DOT_RUN = (46, 139, 255)  # Electric Blue - run days
 
 # Grid geometry
 GRID_COLS = 20
@@ -48,10 +55,13 @@ def get_year_progress(today=None):
     return today, day_of_year, days_in_year, days_remaining, pct
 
 
-def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None):
+def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None, run_dates=None):
     today, day_of_year, days_in_year, days_remaining, pct = get_year_progress(today)
     workout_dates = workout_dates if workout_dates is not None else load_workout_dates()
-    year_workouts, _, weeks_off = workout_summary(today, workout_dates)
+    run_dates = run_dates if run_dates is not None else load_run_dates()
+    year_workouts, _, _ = workout_summary(today, workout_dates)
+    year_runs, _, _ = workout_summary(today, run_dates)
+    weeks_off = count_weeks_off(today, workout_dates | run_dates)
 
     rows = math.ceil(days_in_year / GRID_COLS)
     grid_w = (GRID_COLS - 1) * DOT_SPACING
@@ -74,21 +84,23 @@ def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None):
         cx = (origin_x + col * DOT_SPACING) * s
         cy = (origin_y + row * DOT_SPACING) * s
 
-        is_workout = date in year_workouts
-        if is_workout:
-            color = DOT_WORKOUT
-        elif i < day_of_year:
-            color = DOT_PAST
-        elif i == day_of_year:
-            color = DOT_TODAY
-        else:
-            color = DOT_FUTURE
+        colors = []
+        if date in year_workouts:
+            colors.append(DOT_WORKOUT)
+        if date in year_runs:
+            colors.append(DOT_RUN)
 
-        bounds = [cx - radius, cy - radius, cx + radius, cy + radius]
-        draw.ellipse(bounds, fill=color)
-        # Today must still read as "you are here" on days that were also workouts.
-        if i == day_of_year and is_workout:
-            draw.ellipse(bounds, outline=DOT_TODAY, width=TODAY_RING_WIDTH * s)
+        # Today must still read as "you are here" on days with an activity.
+        ring = DOT_TODAY if colors and i == day_of_year else None
+        if not colors:
+            if i < day_of_year:
+                colors.append(DOT_PAST)
+            elif i == day_of_year:
+                colors.append(DOT_TODAY)
+            else:
+                colors.append(DOT_FUTURE)
+
+        draw_day(draw, cx, cy, radius, colors, ring, TODAY_RING_WIDTH * s)
 
     week_word = "week" if weeks_off == 1 else "weeks"
     lines = [
@@ -108,7 +120,7 @@ def generate_image(output_path=OUTPUT_PATH, today=None, workout_dates=None):
     img.save(output_path, "PNG")
     print(
         f"Saved {output_path}  [day {day_of_year + 1}/{days_in_year}, "
-        f"{len(year_workouts)} workouts, {weeks_off} {week_word} off]"
+        f"{len(year_workouts)} workouts, {len(year_runs)} runs, {weeks_off} {week_word} off]"
     )
 
 

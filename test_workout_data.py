@@ -3,10 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import generate_background
 import generate_home
+from dots import draw_day
 from log_workout import log_workout
 from typography import FONT_WEIGHT, load_font
 from workout_data import count_weeks_off, load_workout_dates, workout_summary
@@ -84,6 +85,19 @@ class WorkoutDataTests(unittest.TestCase):
         with_one = count_weeks_off(today, {datetime.date(2026, 1, 20)})
         self.assertEqual(empty, 4)
         self.assertEqual(with_one, 3)
+
+    def test_a_run_keeps_its_week_off_the_count(self):
+        today = datetime.date(2026, 1, 28)
+        gym, runs = {datetime.date(2026, 1, 20)}, {datetime.date(2026, 1, 13)}
+        self.assertEqual(count_weeks_off(today, gym), 3)
+        self.assertEqual(count_weeks_off(today, gym | runs), 2)
+
+    def test_gym_and_run_day_shows_both_colors(self):
+        orange, blue = generate_background.DOT_WORKOUT, generate_background.DOT_RUN
+        img = Image.new("RGB", (100, 100))
+        draw_day(ImageDraw.Draw(img), 50, 50, 40, [orange, blue])
+        self.assertEqual(img.getpixel((30, 50)), orange)
+        self.assertEqual(img.getpixel((70, 50)), blue)
 
     def test_bundled_inter_font_is_used(self):
         # A missing or unreadable font file falls back to a system sans, which
