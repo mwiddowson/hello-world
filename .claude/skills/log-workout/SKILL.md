@@ -1,11 +1,11 @@
 ---
 name: log-workout
-description: Record a gym session or a run and refresh both wallpapers. Use when Mark says he went to the gym, trained or went for a run, with or without a date ("went to the gym", "trained yesterday", "/log-workout 2026/11/20").
+description: Record a gym session or a run and refresh the wallpaper. Use when Mark says he went to the gym, trained or went for a run, with or without a date ("went to the gym", "trained yesterday", "/log-workout 2026/11/20").
 ---
 
 # Log a workout
 
-Records one date in `workout_dates.csv` (gym) or `run_dates.csv` (runs) and republishes both wallpapers.
+Records one date in `workout_dates.csv` (gym) or `run_dates.csv` (runs) and republishes the lock screen wallpaper.
 
 ## Steps
 
@@ -24,18 +24,18 @@ Records one date in `workout_dates.csv` (gym) or `run_dates.csv` (runs) and repu
    reply which date you used so a wrong reading is easy to spot. Re-running a date already
    logged is a no-op, and a malformed or future date exits non-zero without writing.
 
-3. Regenerate both images:
+3. Regenerate the image:
    ```bash
-   python3.13 generate_background.py && python3.13 generate_home.py
+   python3.13 generate_background.py
    ```
 
 4. Commit and push:
    ```bash
-   git add workout_dates.csv run_dates.csv docs/background.png docs/home.png
+   git add workout_dates.csv run_dates.csv docs/background.png
    git commit -m "Log gym session for <date>"
    git push origin master
    ```
-   If the push is rejected because the Action pushed first, rebase and regenerate the PNGs
+   If the push is rejected because the Action pushed first, rebase and regenerate the PNG
    from the merged CSV rather than resolving the binary conflict by picking a side.
 
 5. Report the new totals from the generator output, e.g. `54 workouts, 9 weeks off`.

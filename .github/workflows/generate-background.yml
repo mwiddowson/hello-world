@@ -1,11 +1,20 @@
-name: Generate Progress Wallpapers
+name: Generate Progress Wallpaper
 
 on:
   schedule:
-    - cron: "5 0 * * *"   # 00:05 UTC daily
+    # GitHub often starts scheduled runs hours late, so several are booked each
+    # night. Whichever lands first makes the day's picture; the rest change nothing.
+    - cron: "5 0 * * *"
+    - cron: "35 1 * * *"
+    - cron: "5 3 * * *"
+    - cron: "35 4 * * *"
   push:
     branches: [master]
   workflow_dispatch:        # manual trigger for testing
+
+# One run at a time, so late runs that bunch up cannot push over each other.
+concurrency:
+  group: wallpaper
 
 jobs:
   generate:
@@ -17,6 +26,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: master   # the latest commit, even if this run waited in the queue
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
@@ -30,9 +40,6 @@ jobs:
       - name: Generate lock screen image (year)
         run: python generate_background.py
 
-      - name: Generate home screen image (month)
-        run: python generate_home.py
-
       # Overwritten daily until 31 December, then left as that year's final picture.
       - name: Keep a copy of this year's lock screen
         run: |
@@ -43,6 +50,6 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/background.png docs/home.png docs/archive
-          git diff --staged --quiet || git commit -m "chore: regenerate progress wallpapers [skip ci]"
+          git add docs/background.png docs/archive
+          git diff --staged --quiet || git commit -m "chore: regenerate progress wallpaper [skip ci]"
           git push

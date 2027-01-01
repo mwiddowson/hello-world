@@ -6,7 +6,6 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import generate_background
-import generate_home
 from dots import draw_day
 from log_workout import log_workout
 from typography import FONT_WEIGHT, load_font
@@ -112,15 +111,12 @@ class WorkoutDataTests(unittest.TestCase):
         thin = load_font(96, weight=100).getlength("6 weeks off")
         self.assertGreater(wide, thin)
 
-    def test_generators_render_native_size_images(self):
+    def test_generator_renders_native_size_image(self):
         with tempfile.TemporaryDirectory() as directory:
-            lock_path = Path(directory) / "lock.png"
-            home_path = Path(directory) / "home.png"
-            generate_background.generate_image(lock_path, self.today, self.dates)
-            generate_home.generate_image(home_path, self.today, self.dates)
-            with Image.open(lock_path) as lock_image, Image.open(home_path) as home_image:
-                self.assertEqual(lock_image.size, (1206, 2622))
-                self.assertEqual(home_image.size, (1206, 2622))
+            path = Path(directory) / "lock.png"
+            generate_background.generate_image(path, self.today, self.dates)
+            with Image.open(path) as image:
+                self.assertEqual(image.size, (1206, 2622))
 
 
 if __name__ == "__main__":

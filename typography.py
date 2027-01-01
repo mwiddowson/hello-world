@@ -1,4 +1,4 @@
-"""Shared text rendering for both wallpaper generators.
+"""Text rendering for the wallpaper.
 
 Apple's system font is SF Pro, whose licence does not permit redistribution, so
 this bundles Inter instead - a UI face designed in the same neo-grotesque space

@@ -1,4 +1,4 @@
-"""Day-dot drawing shared by both wallpaper generators."""
+"""Day-dot drawing for the wallpaper."""
 
 
 def draw_day(draw, cx, cy, radius, colors, ring=None, ring_width=0):
